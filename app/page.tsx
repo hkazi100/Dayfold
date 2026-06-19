@@ -4,15 +4,9 @@ import { useState, useEffect, useCallback, useRef } from "react"
 import { motion, useMotionValue, useSpring } from "framer-motion"
 import dynamic from "next/dynamic"
 import { useLenis } from "@/hooks/useLenis"
-import ScrollCanvas from "@/components/scroll-journey/ScrollCanvas"
-import QuestionSection from "@/components/sections/QuestionSection"
-import CounterSection from "@/components/sections/CounterSection"
-import PriceSection from "@/components/sections/PriceSection"
-import SpreadSection from "@/components/sections/SpreadSection"
-import CtaSection from "@/components/sections/CtaSection"
-import Footer from "@/components/sections/Footer"
 
-const GlobeScene = dynamic(() => import("@/components/GlobeScene"), { ssr: false })
+const GlobeScene  = dynamic(() => import("@/components/GlobeScene"), { ssr: false })
+const Workflow3D  = dynamic(() => import("@/components/workflow/Workflow3D"), { ssr: false })
 
 type Phase = "idle" | "textExit" | "globeZoom" | "blackFade" | "done"
 
@@ -158,20 +152,8 @@ export default function Page() {
         transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
       />
 
-      {/* Post-animation content */}
-      {isDone && (
-        <>
-          <ScrollCanvas />
-          <div className="relative z-[310]" style={{ cursor: "auto" }}>
-            <QuestionSection />
-            <CounterSection />
-            <PriceSection />
-            <SpreadSection />
-            <CtaSection />
-            <Footer />
-          </div>
-        </>
-      )}
+      {/* Post-animation content — 3D workflow */}
+      {isDone && <Workflow3D />}
     </>
   )
 }
