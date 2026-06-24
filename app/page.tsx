@@ -1,20 +1,14 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
-import { motion, useMotionValue, useSpring } from "framer-motion"
+import { motion, useMotionValue, useSpring } from "motion/react"
 import dynamic from "next/dynamic"
-import { useLenis } from "@/hooks/useLenis"
-import ScrollCanvas from "@/components/scroll-journey/ScrollCanvas"
-import QuestionSection from "@/components/sections/QuestionSection"
-import CounterSection from "@/components/sections/CounterSection"
-import PriceSection from "@/components/sections/PriceSection"
-import SpreadSection from "@/components/sections/SpreadSection"
-import CtaSection from "@/components/sections/CtaSection"
-import Footer from "@/components/sections/Footer"
+import { StarsBackground } from "@/components/ui/stars"
+import { DayfoldReveal } from "@/components/ui/dayfold-reveal"
 
 const GlobeScene = dynamic(() => import("@/components/GlobeScene"), { ssr: false })
 
-type Phase = "idle" | "textExit" | "globeZoom" | "blackFade" | "done"
+type Phase = "idle" | "textExit" | "globeZoom" | "blackFade" | "narrative" | "zoomComplete"
 
 export default function Page() {
   const [phase, setPhase] = useState<Phase>("idle")
@@ -24,30 +18,11 @@ export default function Page() {
   phaseRef.current = phase
   const lastTap = useRef(0)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  const { enableScroll } = useLenis()
-  const isDone = phase === "done"
 
   useEffect(() => {
     setIsMobile(window.innerWidth < 768)
     setMounted(true)
-    document.body.style.cursor = "none"
-    return () => { document.body.style.cursor = "" }
   }, [])
-
-  useEffect(() => {
-    if (isDone) enableScroll()
-  }, [isDone, enableScroll])
-
-  const cursorX = useMotionValue(-100)
-  const cursorY = useMotionValue(-100)
-  const springX = useSpring(cursorX, { damping: 10, stiffness: 500 })
-  const springY = useSpring(cursorY, { damping: 10, stiffness: 500 })
-
-  useEffect(() => {
-    const move = (e: MouseEvent) => { cursorX.set(e.clientX); cursorY.set(e.clientY) }
-    window.addEventListener("mousemove", move)
-    return () => window.removeEventListener("mousemove", move)
-  }, [cursorX, cursorY])
 
   const handleDoubleTap = useCallback(() => {
     if (phaseRef.current !== "idle") return
@@ -55,7 +30,7 @@ export default function Page() {
     timers.current = [
       setTimeout(() => { if (phaseRef.current === "textExit") setPhase("globeZoom") }, 800),
       setTimeout(() => { if (phaseRef.current === "globeZoom") setPhase("blackFade") }, 2200),
-      setTimeout(() => { if (phaseRef.current === "blackFade") setPhase("done") }, 3500),
+      setTimeout(() => { if (phaseRef.current === "blackFade") setPhase("narrative") }, 3700),
     ]
   }, [])
 
@@ -80,30 +55,37 @@ export default function Page() {
     }
   }, [handleDoubleTap])
 
-  const isActive      = phase !== "idle"
-  const isGlobeZooming = phase === "globeZoom" || phase === "blackFade" || phase === "done"
-  const isBlack       = phase === "blackFade"
+  const cursorX = useMotionValue(-100)
+  const cursorY = useMotionValue(-100)
+  const springX = useSpring(cursorX, { damping: 10, stiffness: 500 })
+  const springY = useSpring(cursorY, { damping: 10, stiffness: 500 })
+
+  useEffect(() => {
+    const move = (e: MouseEvent) => { cursorX.set(e.clientX); cursorY.set(e.clientY) }
+    window.addEventListener("mousemove", move)
+    return () => window.removeEventListener("mousemove", move)
+  }, [cursorX, cursorY])
+
+  const isActive       = phase !== "idle"
+  const isGlobeZooming = phase === "globeZoom" || phase === "blackFade"
+  const isBlack        = phase === "blackFade" || phase === "narrative" || phase === "zoomComplete"
+  const isNarrative    = phase === "narrative"
 
   return (
     <>
-      {/* Background — glossy deep black with subtle radial */}
-      <div className="fixed inset-0" style={{ 
-        zIndex: 0,
-        background: "radial-gradient(ellipse at 50% 40%, #111111 0%, #000000 70%)"
-      }} />
+      <div className="fixed inset-0" style={{ zIndex: 0 }}>
+        <StarsBackground className="w-full h-full" />
+      </div>
 
-      {/* Globe — zIndex 5 */}
       {mounted && <GlobeScene zoomed={isGlobeZooming} isMobile={isMobile} />}
 
-      {/* Custom cursor - desktop only */}
-      {!isMobile && !isDone && (
+      {!isMobile && (
         <motion.div
           className="fixed top-0 left-0 z-[100] pointer-events-none rounded-full bg-white"
           style={{ width: 7, height: 7, x: springX, y: springY, translateX: "-50%", translateY: "-50%" }}
         />
       )}
 
-      {/* DAYFOLD text — zIndex 10 */}
       <motion.div
         className="fixed inset-0 flex items-center justify-center pointer-events-none select-none"
         style={{ zIndex: 10, paddingLeft: isMobile ? "0" : "4vw" }}
@@ -123,7 +105,7 @@ export default function Page() {
       >
         <h1
           style={{
-            fontFamily: 'var(--font-cormorant), "Cormorant Garamond", "Times New Roman", serif',
+            fontFamily: "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif",
             fontSize: isMobile ? "clamp(1.8rem, 7.5vw, 3rem)" : "clamp(5rem, 13vw, 15rem)",
             fontWeight: 600,
             fontStyle: "normal",
@@ -149,7 +131,6 @@ export default function Page() {
         </h1>
       </motion.div>
 
-      {/* Black fade overlay */}
       <motion.div
         className="fixed inset-0 z-[200] pointer-events-none"
         style={{ backgroundColor: "#000000" }}
@@ -158,19 +139,10 @@ export default function Page() {
         transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
       />
 
-      {/* Post-animation content */}
-      {isDone && (
-        <>
-          <ScrollCanvas />
-          <div className="relative z-[310]" style={{ cursor: "auto" }}>
-            <QuestionSection />
-            <CounterSection />
-            <PriceSection />
-            <SpreadSection />
-            <CtaSection />
-            <Footer />
-          </div>
-        </>
+      {isNarrative && (
+        <DayfoldReveal
+          onComplete={() => setPhase("zoomComplete")}
+        />
       )}
     </>
   )
